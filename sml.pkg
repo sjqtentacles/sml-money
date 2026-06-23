@@ -1,0 +1,5 @@
+package github.com/sjqtentacles/sml-money
+
+require {
+  github.com/sjqtentacles/sml-bigdecimal
+}
