@@ -61,13 +61,12 @@ struct
       val usd3 = M.currency { code = "USD", minorDigits = 3 }
       val a = M.ofString M.USD "0.00"
       val b = M.ofString usd3 "1.005"
-      fun mismatch name f =
-        Harness.check name
-          ((ignore (f ()); false) handle M.CurrencyMismatch ("USD", "USD") => true | _ => false)
-      val () = mismatch "add USD/2 + USD/3 raises" (fn () => M.add a b)
-      val () = mismatch "add USD/3 + USD/2 raises" (fn () => M.add b a)
-      val () = mismatch "sub USD/2 - USD/3 raises" (fn () => M.sub a b)
-      val () = mismatch "compare USD/2 vs USD/3 raises" (fn () => M.compare (a, b))
+      fun rounded m = M.round m M.HALF_UP
+      val () = checkMoney "USD/2 + USD/3 keeps 3 digits" ("USD 1.005", rounded (M.add a b))
+      val () = checkMoney "USD/3 + USD/2 keeps 3 digits" ("USD 1.005", rounded (M.add b a))
+      val () = checkMoney "USD/2 - USD/3 keeps 3 digits" ("USD -1.005", rounded (M.sub a b))
+      val () = checkMoney "USD/3 - USD/2 keeps 3 digits" ("USD 1.005", rounded (M.sub b a))
+      val () = Harness.check "compare USD/2 with USD/3" (M.compare (a, b) = LESS)
       val () = Harness.checkBool "sameCurrency, other digits" (false, M.sameCurrency (M.USD, usd3))
       val () = Harness.checkBool "sameCurrency, other code" (false, M.sameCurrency (M.USD, M.EUR))
       val usd2 = M.currency { code = "USD", minorDigits = 2 }

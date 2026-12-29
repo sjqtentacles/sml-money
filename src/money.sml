@@ -75,18 +75,23 @@ struct
       #code a = #code b andalso #minorDigits a = #minorDigits b
 
   fun requireSame (a : t, b : t) =
-      if sameCurrency (#cur a, #cur b) then ()
+      if #code (#cur a) = #code (#cur b) then ()
       else raise CurrencyMismatch (#code (#cur a), #code (#cur b))
+
+  (* The currency of a sum: of two with the same code, the one with more
+   * minor-unit digits, so that operand order does not matter. *)
+  fun sumCurrency (a : t, b : t) =
+      if #minorDigits (#cur b) > #minorDigits (#cur a) then #cur b else #cur a
 
   (* --- Arithmetic -------------------------------------------------------- *)
 
   fun add (a : t) (b : t) =
       ( requireSame (a, b)
-      ; { amount = D.+ (#amount a, #amount b), cur = #cur a } )
+      ; { amount = D.+ (#amount a, #amount b), cur = sumCurrency (a, b) } )
 
   fun sub (a : t) (b : t) =
       ( requireSame (a, b)
-      ; { amount = D.- (#amount a, #amount b), cur = #cur a } )
+      ; { amount = D.- (#amount a, #amount b), cur = sumCurrency (a, b) } )
 
   fun mulInt (m : t) n = { amount = D.* (#amount m, D.fromInt n), cur = #cur m }
 

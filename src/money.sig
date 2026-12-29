@@ -18,8 +18,10 @@
    epsilon on `real`.
 
    Conventions:
-     - `add`/`sub`/`compare` require operands in the SAME currency; mixing
-       currencies raises `CurrencyMismatch`.
+     - `add`/`sub`/`compare` require operands with the same currency code;
+       mixing currencies raises `CurrencyMismatch`. If two currencies with the
+       same code differ in minor-unit digits, the result of `add`/`sub` has the
+       one with more digits, whatever the operand order.
      - `round m mode` rounds the amount to the currency's minor-unit digits.
      - `allocate m ratios` splits `m` into parts whose amounts sum EXACTLY back
        to `m` (no penny created or destroyed), distributing any indivisible
@@ -41,8 +43,7 @@ sig
   datatype roundingMode = HALF_UP | HALF_EVEN | DOWN
 
   (* Raised by operations that combine two values of different currencies
-     (add, sub, compare), with the two codes. They are equal when the
-     currencies differ only in their minor-unit digits. *)
+     (add, sub, compare), with the two codes. *)
   exception CurrencyMismatch of string * string
 
   (* Raised by `ofString`/`fromMajorMinor` on input that is not a valid
