@@ -58,6 +58,20 @@ struct
       val () = Harness.checkRaises "ofString \"\" raises" (fn () => usd "")
       val () = Harness.checkRaises "ofString \"abc\" raises" (fn () => usd "abc")
       val () = Harness.checkRaises "ofString \"1.2.3\" raises" (fn () => usd "1.2.3")
+      fun bad s =
+        Harness.check ("ofString \"" ^ s ^ "\" raises BadAmount")
+          ((ignore (usd s); false) handle M.BadAmount s' => s = s' | _ => false)
+      val () = List.app bad
+        ["1e3", "1E3", "1.5e-3", "1.5e-2147483647", "~5", "+5", "~0.05", ".5",
+         "-.5", "5.", "-", ".", "-.", "--1", "-+1", "1-", " 1", "1 ", "1,000", "0x10"]
+      val () = Harness.checkRaises "fromMajorMinor \"1e3\" raises"
+                 (fn () => M.fromMajorMinor M.USD "1e3")
+
+      val () = Harness.section "arith: accepted literals"
+      fun good (s, shown) = checkMoney ("ofString \"" ^ s ^ "\"") ("USD " ^ shown, usd s)
+      val () = List.app good
+        [("0", "0"), ("-0.05", "-0.05"), ("00.10", "0.10"), ("100", "100"),
+         ("12345678901234567890.123456789", "12345678901234567890.123456789")]
     in
       ()
     end

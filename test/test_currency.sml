@@ -57,6 +57,24 @@ struct
                  | _ => false
         in Harness.check "CurrencyMismatch carries both codes" raisedRight end
 
+      val () = Harness.section "currency: same code, other minor digits"
+      val usd3 = M.currency { code = "USD", minorDigits = 3 }
+      val a = M.ofString M.USD "0.00"
+      val b = M.ofString usd3 "1.005"
+      fun mismatch name f =
+        Harness.check name
+          ((ignore (f ()); false) handle M.CurrencyMismatch ("USD", "USD") => true | _ => false)
+      val () = mismatch "add USD/2 + USD/3 raises" (fn () => M.add a b)
+      val () = mismatch "add USD/3 + USD/2 raises" (fn () => M.add b a)
+      val () = mismatch "sub USD/2 - USD/3 raises" (fn () => M.sub a b)
+      val () = mismatch "compare USD/2 vs USD/3 raises" (fn () => M.compare (a, b))
+      val () = Harness.checkBool "sameCurrency, other digits" (false, M.sameCurrency (M.USD, usd3))
+      val () = Harness.checkBool "sameCurrency, other code" (false, M.sameCurrency (M.USD, M.EUR))
+      val usd2 = M.currency { code = "USD", minorDigits = 2 }
+      val () = Harness.checkBool "sameCurrency, built separately" (true, M.sameCurrency (M.USD, usd2))
+      val () = checkMoney "USD + separately built USD" ("USD 1.50",
+                 M.add (M.ofString M.USD "1.00") (M.ofString usd2 "0.50"))
+
       val () = Harness.section "currency: same code adds fine"
       val () = checkMoney "USD + USD ok" ("USD 2.00",
                  M.add (M.ofString M.USD "1.00") (M.ofString M.USD "1.00"))
