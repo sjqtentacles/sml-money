@@ -44,8 +44,21 @@ struct
 
   (* --- Construction ------------------------------------------------------ *)
 
+  (* -?[0-9]+(\.[0-9]+)?  -- narrower than `Decimal.fromString`, which also takes
+   * '~', '+', ".5" and an exponent (and "1e999999999" asks it for a
+   * billion-digit coefficient). *)
+  fun isAmount s =
+      let
+        fun digits t = t <> "" andalso
+                       CharVector.all (fn c => c >= #"0" andalso c <= #"9") t
+        val body = if String.isPrefix "-" s then String.extract (s, 1, NONE) else s
+        val parts = String.fields (fn c => c = #".") body
+      in
+        List.length parts <= 2 andalso List.all digits parts
+      end
+
   fun ofString cur s =
-      case D.fromString s of
+      case (if isAmount s then D.fromString s else NONE) of
         SOME d => { amount = d, cur = cur }
       | NONE => raise BadAmount s
 
@@ -56,23 +69,29 @@ struct
   fun currencyOf (m : t) = #cur m
   fun amount (m : t) = #amount m
 
-  (* --- Internal: currency guard ------------------------------------------ *)
+  (* --- Currency guard ---------------------------------------------------- *)
 
-  fun sameCurrency (a : currency, b : currency) = (#code a = #code b)
+  fun sameCurrency (a : currency, b : currency) =
+      #code a = #code b andalso #minorDigits a = #minorDigits b
 
   fun requireSame (a : t, b : t) =
-      if sameCurrency (#cur a, #cur b) then ()
+      if #code (#cur a) = #code (#cur b) then ()
       else raise CurrencyMismatch (#code (#cur a), #code (#cur b))
+
+  (* The currency of a sum: of two with the same code, the one with more
+   * minor-unit digits, so that operand order does not matter. *)
+  fun sumCurrency (a : t, b : t) =
+      if #minorDigits (#cur b) > #minorDigits (#cur a) then #cur b else #cur a
 
   (* --- Arithmetic -------------------------------------------------------- *)
 
   fun add (a : t) (b : t) =
       ( requireSame (a, b)
-      ; { amount = D.+ (#amount a, #amount b), cur = #cur a } )
+      ; { amount = D.+ (#amount a, #amount b), cur = sumCurrency (a, b) } )
 
   fun sub (a : t) (b : t) =
       ( requireSame (a, b)
-      ; { amount = D.- (#amount a, #amount b), cur = #cur a } )
+      ; { amount = D.- (#amount a, #amount b), cur = sumCurrency (a, b) } )
 
   fun mulInt (m : t) n = { amount = D.* (#amount m, D.fromInt n), cur = #cur m }
 

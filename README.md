@@ -14,7 +14,7 @@ byte-identically under both [MLton](http://mlton.org/) and
 
 ## Status
 
-- 72 assertions, green on MLton and Poly/ML.
+- 107 assertions, green on MLton and Poly/ML.
 - Basis-library + vendored `sml-bigdecimal` only; deterministic across
   compilers.
 - Vendors `sml-bigdecimal` (Layout B) under
@@ -87,6 +87,7 @@ exception BadAmount of string
 val currency    : { code : string, minorDigits : int } -> currency
 val code        : currency -> string
 val minorDigits : currency -> int
+val sameCurrency : currency * currency -> bool  (* same code and minor digits *)
 val USD : currency  val EUR : currency  val GBP : currency
 val JPY : currency  val BHD : currency
 
@@ -123,6 +124,9 @@ val toString : t -> string                      (* "USD 12.34" *)
   `round` to bring a value to its currency's minor units.
 - **Currency mismatch.** `add`, `sub`, and `compare` require both operands to
   share a currency code and raise `CurrencyMismatch (codeA, codeB)` otherwise.
+  If the minor-unit digits differ, the result has the larger number of them.
+- **Parsing.** `ofString` takes an optional `-`, digits, and optionally a `.` with
+  more digits. Anything else raises `BadAmount`: `~5`, `+5`, `.5`, `5.`, `1e3`.
 - **Rounding modes.** `HALF_UP` rounds half away from zero (`2.5 → 3`),
   `HALF_EVEN` is banker's rounding to the even neighbour (`2.5 → 2`, `3.5 → 4`),
   and `DOWN` truncates toward zero. They diverge exactly on a half-way digit.
@@ -150,7 +154,7 @@ make example     # build + run examples/demo.sml
 make clean
 ```
 
-Both compilers run the same strict-TDD suite (72 assertions), all compared by
+Both compilers run the same strict-TDD suite (107 assertions), all compared by
 exact decimal `compare`/`toString` (never a `real` tolerance):
 
 - **exact arithmetic** — `0.10 + 0.20 = 0.30`, sums of pennies, integer and

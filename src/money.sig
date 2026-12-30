@@ -18,8 +18,10 @@
    epsilon on `real`.
 
    Conventions:
-     - `add`/`sub`/`compare` require operands in the SAME currency; mixing
-       currencies raises `CurrencyMismatch`.
+     - `add`/`sub`/`compare` require operands with the same currency code;
+       mixing currencies raises `CurrencyMismatch`. If two currencies with the
+       same code differ in minor-unit digits, the result of `add`/`sub` has the
+       one with more digits, whatever the operand order.
      - `round m mode` rounds the amount to the currency's minor-unit digits.
      - `allocate m ratios` splits `m` into parts whose amounts sum EXACTLY back
        to `m` (no penny created or destroyed), distributing any indivisible
@@ -41,7 +43,7 @@ sig
   datatype roundingMode = HALF_UP | HALF_EVEN | DOWN
 
   (* Raised by operations that combine two values of different currencies
-     (add, sub, compare). *)
+     (add, sub, compare), with the two codes. *)
   exception CurrencyMismatch of string * string
 
   (* Raised by `ofString`/`fromMajorMinor` on input that is not a valid
@@ -57,6 +59,10 @@ sig
   val code        : currency -> string
   val minorDigits : currency -> int
 
+  (* Two currencies are the same when both the code and the number of minor-unit
+     digits are equal. *)
+  val sameCurrency : currency * currency -> bool
+
   (* A few built-ins. *)
   val USD : currency   (* 2 minor digits *)
   val EUR : currency   (* 2 *)
@@ -68,7 +74,9 @@ sig
 
   (* `ofString cur s` parses a decimal literal (optional leading '-', integer
      part, optional '.' and fractional digits, e.g. "12.34", "-0.05", "100")
-     into a money value in `cur`. Raises `BadAmount s` on malformed input. The
+     into a money value in `cur`. Raises `BadAmount s` on anything else,
+     including '~' or '+' signs, a missing integer part (".5"), exponents
+     ("1e3") and spaces. The
      parsed scale is preserved as-is (it is NOT forced to the currency's minor
      digits; use `round` for that). *)
   val ofString : currency -> string -> t
